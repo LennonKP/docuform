@@ -1,0 +1,161 @@
+package controller
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/lennonkp/api-docuform/internal/application/dto"
+	"github.com/lennonkp/api-docuform/internal/application/service"
+)
+
+type AuthController struct {
+	authService   *service.AuthService
+	secureCookie  bool
+	tokenDuration time.Duration
+}
+
+type AuthResponse struct {
+	User UserResponse `json:"user"`
+}
+
+type UserResponse struct {
+	ID    string `json:"id"`
+	Email string `json:"email"`
+	Name  string `json:"name"`
+}
+
+const cookieName = "docu_auth_token"
+
+func NewAuthController(authService *service.AuthService, tokenDuration time.Duration) *AuthController {
+	return &AuthController{
+		authService:   authService,
+		secureCookie:  os.Getenv("GO_ENV") == "production",
+		tokenDuration: tokenDuration,
+	}
+}
+
+func (c *AuthController) Signup(w http.ResponseWriter, r *http.Request) {
+	var signupDto dto.SignupDto
+	if err := json.NewDecoder(r.Body).Decode(&signupDto); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	result, err := c.authService.Signup(r.Context(), &signupDto)
+	if err != nil {
+		if errors.Is(err, service.ErrEmailAlreadyInUse) {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	c.SetAuthCookie(w, result.Token)
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(AuthResponse{
+		User: UserResponse{
+			ID:    result.User.Id.String(),
+			Email: result.User.Email,
+			Name:  result.User.Name,
+		},
+	})
+}
+
+func (c *AuthController) Signin(w http.ResponseWriter, r *http.Request) {
+	var signinDto dto.SigninDto
+	if err := json.NewDecoder(r.Body).Decode(&signinDto); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	result, err := c.authService.Login(r.Context(), &signinDto)
+	if err != nil {
+		if errors.Is(err, service.ErrUserNotFound) || errors.Is(err, service.ErrInvalidPassword) {
+			http.Error(w, "invalid credentials", http.StatusUnauthorized)
+			return
+		}
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	c.SetAuthCookie(w, result.Token)
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(AuthResponse{
+		User: UserResponse{
+			ID:    result.User.Id.String(),
+			Email: result.User.Email,
+			Name:  result.User.Name,
+		},
+	})
+}
+
+func (c *AuthController) Me(w http.ResponseWriter, r *http.Request) {
+	token, err := GetTokenFromCookie(r)
+	if err != nil {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	claims, err := c.authService.ValidateToken(token)
+	if err != nil {
+		c.ClearAuthCookie(w)
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(AuthResponse{
+		User: UserResponse{
+			ID:    claims.UserID.String(),
+			Email: claims.Email,
+			Name:  claims.Name,
+		},
+	})
+}
+
+func (c *AuthController) Logout(w http.ResponseWriter, r *http.Request) {
+	c.ClearAuthCookie(w)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (c *AuthController) SetAuthCookie(w http.ResponseWriter, token string) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     cookieName,
+		Value:    token,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   c.secureCookie,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   int(c.tokenDuration.Seconds()),
+	})
+}
+
+func (c *AuthController) ClearAuthCookie(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     cookieName,
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   c.secureCookie,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   -1,
+	})
+}
+
+// GetTokenFromCookie extracts the auth token from the request cookie
+func GetTokenFromCookie(r *http.Request) (string, error) {
+	cookie, err := r.Cookie(cookieName)
+	if err != nil {
+		return "", err
+	}
+	return cookie.Value, nil
+}
