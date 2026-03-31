@@ -6,7 +6,7 @@ GOOSE := $(shell go env GOPATH)/bin/goose
 .PHONY: run build test watch
 
 watch:
-	go run cmd/api/main.go
+	air
 
 run:
 	go run ./cmd/api
