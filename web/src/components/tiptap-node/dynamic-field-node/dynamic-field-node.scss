@@ -30,7 +30,7 @@
     
     &:focus {
       outline: none;
-      box-shadow: 0 0 0 2px var(--ring);
+      box-shadow: 0 0 0 2px #{'hsl(var(--ring))'};
     }
   }
   
@@ -55,7 +55,7 @@
   /* Selected state */
   &--selected {
     .dynamic-field__content {
-      box-shadow: 0 0 0 2px var(--primary);
+      box-shadow: 0 0 0 2px #{'hsl(var(--primary))'};
     }
   }
   
@@ -178,15 +178,17 @@
 
 /* Popover Styles */
 .dynamic-field-popover {
-  background: var(--popover);
-  color: var(--popover-foreground);
+  background: #{'hsl(var(--popover))'};
+  color: #{'hsl(var(--popover-foreground))'};
   border-radius: 8px;
   padding: 0;
-  width: 320px;
+  width: max-content;
+  min-width: 320px;
+  max-width: 90vw;
   box-shadow: 
     0 10px 38px -10px rgba(22, 23, 24, 0.35),
     0 10px 20px -15px rgba(22, 23, 24, 0.2);
-  border: 1px solid var(--border);
+  border: 1px solid #{'hsl(var(--border))'};
   z-index: 100;
   animation: popover-in 0.15s ease-out;
   
@@ -202,7 +204,7 @@
   }
   
   &__arrow {
-    fill: var(--popover);
+    fill: #{'hsl(var(--popover))'};
   }
   
   &__header {
@@ -210,7 +212,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 12px 16px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid #{'hsl(var(--border))'};
     
     h4 {
       margin: 0;
@@ -227,13 +229,13 @@
     height: 24px;
     border: none;
     background: transparent;
-    color: var(--muted-foreground);
+    color: #{'hsl(var(--muted-foreground))'};
     border-radius: 4px;
     cursor: pointer;
     
     &:hover {
-      background: var(--accent);
-      color: var(--accent-foreground);
+      background: #{'hsl(var(--accent))'};
+      color: #{'hsl(var(--accent-foreground))'};
     }
   }
   
@@ -258,7 +260,7 @@
     label {
       font-size: 0.75rem;
       font-weight: 500;
-      color: var(--muted-foreground);
+      color: #{'hsl(var(--muted-foreground))'};
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
@@ -266,20 +268,20 @@
     input, select {
       width: 100%;
       padding: 8px 12px;
-      border: 1px solid var(--input);
+      border: 1px solid #{'hsl(var(--input))'};
       border-radius: 6px;
-      background: var(--background);
-      color: var(--foreground);
+      background: #{'hsl(var(--background))'};
+      color: #{'hsl(var(--foreground))'};
       font-size: 0.875rem;
       
       &:focus {
         outline: none;
-        border-color: var(--ring);
-        box-shadow: 0 0 0 2px var(--ring);
+        border-color: #{'hsl(var(--ring))'};
+        box-shadow: 0 0 0 2px #{'hsl(var(--ring))'};
       }
       
       &::placeholder {
-        color: var(--muted-foreground);
+        color: #{'hsl(var(--muted-foreground))'};
       }
     }
   }
@@ -296,23 +298,23 @@
     align-items: center;
     gap: 4px;
     padding: 8px 4px;
-    border: 1px solid var(--border);
+    border: 1px solid #{'hsl(var(--border))'};
     border-radius: 6px;
-    background: var(--background);
-    color: var(--muted-foreground);
+    background: #{'hsl(var(--background))'};
+    color: #{'hsl(var(--muted-foreground))'};
     font-size: 0.625rem;
     cursor: pointer;
     transition: all 0.15s ease;
     
     &:hover {
-      background: var(--accent);
-      color: var(--accent-foreground);
+      background: #{'hsl(var(--accent))'};
+      color: #{'hsl(var(--accent-foreground))'};
     }
     
     &--active {
-      background: var(--primary);
-      color: var(--primary-foreground);
-      border-color: var(--primary);
+      background: #{'hsl(var(--primary))'};
+      color: #{'hsl(var(--primary-foreground))'};
+      border-color: #{'hsl(var(--primary))'};
     }
   }
   
@@ -322,12 +324,12 @@
     height: 22px;
     border: none;
     border-radius: 11px;
-    background: var(--input);
+    background: #{'hsl(var(--input))'};
     cursor: pointer;
     transition: background 0.15s ease;
     
     &--on {
-      background: var(--primary);
+      background: #{'hsl(var(--primary))'};
     }
     
     &-thumb {
@@ -358,7 +360,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 6px 10px;
-    background: var(--accent);
+    background: #{'hsl(var(--accent))'};
     border-radius: 4px;
     font-size: 0.875rem;
     
@@ -370,12 +372,12 @@
       height: 20px;
       border: none;
       background: transparent;
-      color: var(--muted-foreground);
+      color: #{'hsl(var(--muted-foreground))'};
       border-radius: 4px;
       cursor: pointer;
       
       &:hover {
-        background: var(--destructive);
+        background: #{'hsl(var(--destructive))'};
         color: white;
       }
     }
@@ -395,14 +397,14 @@
       justify-content: center;
       width: 32px;
       height: 32px;
-      border: 1px solid var(--border);
+      border: 1px solid #{'hsl(var(--border))'};
       border-radius: 6px;
-      background: var(--background);
-      color: var(--foreground);
+      background: #{'hsl(var(--background))'};
+      color: #{'hsl(var(--foreground))'};
       cursor: pointer;
       
       &:hover {
-        background: var(--accent);
+        background: #{'hsl(var(--accent))'};
       }
     }
   }
@@ -411,7 +413,7 @@
     display: flex;
     justify-content: space-between;
     padding: 12px 16px;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid #{'hsl(var(--border))'};
     gap: 8px;
   }
   
@@ -429,17 +431,17 @@
     
     &--delete {
       background: transparent;
-      color: var(--destructive);
+      color: #{'hsl(var(--destructive))'};
       
       &:hover {
-        background: var(--destructive);
+        background: #{'hsl(var(--destructive))'};
         color: white;
       }
     }
     
     &--save {
-      background: var(--primary);
-      color: var(--primary-foreground);
+      background: #{'hsl(var(--primary))'};
+      color: #{'hsl(var(--primary-foreground))'};
       margin-left: auto;
       
       &:hover {

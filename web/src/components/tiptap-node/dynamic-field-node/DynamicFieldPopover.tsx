@@ -105,7 +105,7 @@ export function DynamicFieldPopover({
             <Popover.Trigger asChild>{children}</Popover.Trigger>
             <Popover.Portal>
                 <Popover.Content
-                    className="dynamic-field-popover"
+                    className="dynamic-field-popover bg-popover text-popover-foreground relative z-100"
                     sideOffset={5}
                     align="start"
                 >

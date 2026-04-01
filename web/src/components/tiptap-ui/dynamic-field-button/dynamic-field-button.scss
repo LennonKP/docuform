@@ -4,14 +4,14 @@
 
 .dynamic-field-dropdown {
   min-width: 240px;
-  background: var(--popover);
-  color: var(--popover-foreground);
+  background: #{'hsl(var(--popover))'};
+  color: #{'hsl(var(--popover-foreground))'};
   border-radius: 8px;
   padding: 6px;
   box-shadow: 
     0 10px 38px -10px rgba(22, 23, 24, 0.35),
     0 10px 20px -15px rgba(22, 23, 24, 0.2);
-  border: 1px solid var(--border);
+  border: 1px solid #{'hsl(var(--border))'};
   z-index: 100;
   animation: dropdown-in 0.15s ease-out;
   
@@ -30,14 +30,14 @@
     padding: 6px 10px;
     font-size: 0.75rem;
     font-weight: 600;
-    color: var(--muted-foreground);
+    color: #{'hsl(var(--muted-foreground))'};
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
   
   &__separator {
     height: 1px;
-    background: var(--border);
+    background: #{'hsl(var(--border))'};
     margin: 6px 0;
   }
   
@@ -53,14 +53,14 @@
     &:hover,
     &:focus,
     &[data-highlighted] {
-      background: var(--accent);
+      background: #{'hsl(var(--accent))'};
     }
   }
   
   &__icon {
     flex-shrink: 0;
     margin-top: 2px;
-    color: var(--muted-foreground);
+    color: #{'hsl(var(--muted-foreground))'};
   }
   
   &__item-content {
@@ -76,11 +76,11 @@
   
   &__item-desc {
     font-size: 0.75rem;
-    color: var(--muted-foreground);
+    color: #{'hsl(var(--muted-foreground))'};
   }
   
   &__arrow {
-    fill: var(--popover);
+    fill: #{'hsl(var(--popover))'};
   }
 }
 

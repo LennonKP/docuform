@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { loginSchema, type LoginFormData } from '@/lib/auth.schema'
 import { authApi } from '@/lib/api/auth'
+import { ApiError } from '@/lib/api'
 import { useAuth } from '@/context/auth-context'
 import { FileText } from 'lucide-react'
 
@@ -34,16 +35,21 @@ function LoginPage() {
       }
 
       const { email, password } = result.data
-      const response = await authApi.login({ email, password })
 
-      if (!response.ok) {
-        setError(response.status === 401 ? 'Email ou senha inválidos' : 'Erro ao fazer login')
-        return
+      try {
+        const response = await authApi.login({ email, password })
+        const data = await response.json()
+        setUser(data.user)
+        navigate({ to: '/dashboard' })
+      } catch (err) {
+        if (err instanceof ApiError) {
+          if (err.status === 401) {
+            setError('Email ou senha inválidos')
+            return
+          }
+        }
+        setError('Erro ao fazer login. Tente novamente.')
       }
-
-      const data = await response.json()
-      setUser(data.user)
-      navigate({ to: '/dashboard' })
     },
   })
 

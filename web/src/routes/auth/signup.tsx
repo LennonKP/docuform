@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { signupSchema, type SignupFormData } from '@/lib/auth.schema'
 import { authApi } from '@/lib/api/auth'
+import { ApiError } from '@/lib/api'
 import { useAuth } from '@/context/auth-context'
 import { FileText } from 'lucide-react'
 
@@ -36,19 +37,21 @@ function SignupPage() {
       }
 
       const { email, password, name } = result.data
-      const response = await authApi.signup({ email, password, confirmPassword: password, name })
 
-      if (!response.ok) {
-        if (response.status === 409) {
-          setError('Este email já está cadastrado')
-        } else {
-          setError('Erro ao criar conta')
+      try {
+        const response = await authApi.signup({ email, password, confirmPassword: password, name })
+        const data = await response.json()
+        setUser(data.user)
+        navigate({ to: '/dashboard' })
+      } catch (err) {
+        if (err instanceof ApiError) {
+          if (err.status === 409) {
+            setError('Este email já está cadastrado')
+            return
+          }
         }
-        return
+        setError('Erro inesperado ao criar conta')
       }
-      const data = await response.json()
-      setUser(data.user)
-      navigate({ to: '/dashboard' })
     },
   })
 
