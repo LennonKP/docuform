@@ -5,11 +5,12 @@
   "scripts": {
     "dev": "vite --port 3000",
     "build": "vite build && tsc",
-    "preview": "vite preview",
+    "preview": "pnpm run build && wrangler dev",
     "test": "vitest run",
     "lint": "eslint",
     "format": "prettier",
-    "check": "prettier --write . && eslint --fix"
+    "check": "prettier --write . && eslint --fix",
+    "deploy": "pnpm run build && wrangler deploy"
   },
   "dependencies": {
     "@faker-js/faker": "^10.0.0",
@@ -75,6 +76,7 @@
     "typescript": "^5.7.2",
     "vite": "^7.1.7",
     "vitest": "^3.0.5",
-    "web-vitals": "^5.1.0"
+    "web-vitals": "^5.1.0",
+    "wrangler": "^4.79.0"
   }
 }
