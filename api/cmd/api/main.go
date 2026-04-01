@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/joho/godotenv"
 	"github.com/lennonkp/api-docuform/internal/application/service"
 	"github.com/lennonkp/api-docuform/internal/infra/controller"
 	authMiddleware "github.com/lennonkp/api-docuform/internal/infra/middleware"
@@ -23,9 +24,16 @@ import (
 
 func main() {
 	ctx := context.Background()
+	err := godotenv.Load()
+	if err != nil {
+		panic("Failed to load enviroment variables")
+	}
 
-	// Configuration (TODO: use environment variables or config file)
-	dbURL := getEnv("DATABASE_URL", "postgres://admin:admin@localhost:5432/docuform?sslmode=disable")
+	dbUser := getEnv("DB_USER", "admin")
+	dbPassword := getEnv("DB_PASSWORD", "admin")
+	defaultDBURL := fmt.Sprintf("postgres://%s:%s@localhost:5432/docuform?sslmode=disable", dbUser, dbPassword)
+
+	dbURL := getEnv("DATABASE_URL", defaultDBURL)
 	jwtSecret := getEnv("JWT_SECRET", "your-super-secret-key-change-in-production")
 	port := getEnv("PORT", "3333")
 
@@ -36,32 +44,24 @@ func main() {
 	}
 	defer conn.Close()
 
-	// Initialize providers
 	jwtProvider := provider.NewJWTProvider(provider.JWTConfig{
 		SecretKey:     jwtSecret,
 		TokenDuration: 24 * time.Hour,
 	})
 
-	// Initialize repositories
 	postgresUserRepo := postgres.NewUserRepository(conn)
 	postgresTemplateRepo := postgres.NewTemplateRepository(conn)
 
-	// Initialize services
 	userService := service.NewUserService(postgresUserRepo)
 	templateService := service.NewTemplateService(postgresTemplateRepo)
 	authService := service.NewAuthService(userService, jwtProvider)
 
-	// Initialize middleware
 	authMw := authMiddleware.NewAuthMiddleware(jwtProvider)
 
-	// Initialize controllers
 	authController := controller.NewAuthController(authService, jwtProvider.TokenDuration())
 	templateController := controller.NewTemplateController(templateService)
 
-	// Setup router
 	r := chi.NewRouter()
-
-	// Global middleware
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Timeout(60 * time.Second))
@@ -97,7 +97,6 @@ func main() {
 		r.Get("/{id}", templateController.FindById)
 		r.Put("/{id}", templateController.UpdateTemplate)
 	})
-
 
 	gotenbergURL := getEnv("GOTENBERG_URL", "http://localhost:3030")
 	gotenberg := provider.NewGotenbergProvider(gotenbergURL)
