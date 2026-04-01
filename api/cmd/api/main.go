@@ -24,10 +24,7 @@ import (
 
 func main() {
 	ctx := context.Background()
-	err := godotenv.Load()
-	if err != nil {
-		panic("Failed to load enviroment variables")
-	}
+	_ = godotenv.Load()
 
 	dbUser := getEnv("DB_USER", "admin")
 	dbPassword := getEnv("DB_PASSWORD", "admin")
@@ -67,9 +64,11 @@ func main() {
 	r.Use(middleware.Timeout(60 * time.Second))
 	r.Use(middleware.SetHeader("Content-Type", "application/json"))
 
+	frontendURL := getEnv("FRONTEND_URL", "http://localhost:3000")
+	
 	// CORS configuration
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{"http://localhost:3000"},
+		AllowedOrigins:   []string{frontendURL},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type"},
 		AllowCredentials: true,
