@@ -18,7 +18,8 @@ async function apiClient(
 ): Promise<Response> {
   const { body, headers, ...rest } = options
 
-  const response = await fetch(`/api${endpoint}`, {
+  const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
+  const response = await fetch(`${API_BASE}${endpoint}`, {
     headers: {
       'Content-Type': 'application/json',
       ...headers,

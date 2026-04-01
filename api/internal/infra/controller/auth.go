@@ -127,6 +127,13 @@ func (c *AuthController) Logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (c *AuthController) getSameSite() http.SameSite {
+	if c.secureCookie {
+		return http.SameSiteNoneMode
+	}
+	return http.SameSiteLaxMode
+}
+
 func (c *AuthController) SetAuthCookie(w http.ResponseWriter, token string) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     cookieName,
@@ -134,7 +141,7 @@ func (c *AuthController) SetAuthCookie(w http.ResponseWriter, token string) {
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   c.secureCookie,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: c.getSameSite(),
 		MaxAge:   int(c.tokenDuration.Seconds()),
 	})
 }
@@ -146,7 +153,7 @@ func (c *AuthController) ClearAuthCookie(w http.ResponseWriter) {
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   c.secureCookie,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: c.getSameSite(),
 		MaxAge:   -1,
 	})
 }
