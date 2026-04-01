@@ -32,6 +32,7 @@ services:
   api:
     build: ./api
     environment:
+      - GO_ENV=production
       - PORT=3333
       - DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@db:5432/docuform?sslmode=disable
       - GOTENBERG_URL=http://gotenberg:3000
