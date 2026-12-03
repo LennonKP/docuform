@@ -1,0 +1,10 @@
+{
+  "name": "docuform-infra",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.11.0",
+  "devDependencies": {
+    "@neon/config": "^1.8.4",
+    "@neon/env": "^1.5.1"
+  }
+}
