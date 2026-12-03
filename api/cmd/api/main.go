@@ -32,7 +32,14 @@ func main() {
 	defaultDBURL := fmt.Sprintf("postgres://%s:%s@localhost:5432/docuform?sslmode=disable", dbUser, dbPassword)
 
 	dbURL := getEnv("DATABASE_URL", defaultDBURL)
-	jwtSecret := getEnv("JWT_SECRET", "your-super-secret-key-change-in-production")
+	const localJWTSecret = "docuform-development-only-change-before-deploying"
+	jwtSecret := getEnv("JWT_SECRET", localJWTSecret)
+	if os.Getenv("GO_ENV") == "production" {
+		switch strings.TrimSpace(jwtSecret) {
+		case "", localJWTSecret, "your-super-secret-key-change-in-production":
+			log.Fatal("JWT_SECRET must be configured in production")
+		}
+	}
 	port := getEnv("PORT", "3333")
 
 	fmt.Println("Starting database pool...")

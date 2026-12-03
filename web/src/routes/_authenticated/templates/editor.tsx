@@ -84,6 +84,7 @@ function TemplateEditorPage() {
   const [templateName, setTemplateName] = useState('Novo Template')
   const [fields, setFields] = useState<DynamicField[]>([])
   const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   const { data: existingTemplate, isLoading: isLoadingTemplate } = useTemplate(id ?? '')
   const createTemplateMutation = useCreateTemplate()
@@ -145,8 +146,13 @@ function TemplateEditorPage() {
     }
   }, [editor, id])
 
-  const handleSaveTemplate = useCallback(async () => {
-    if (!editor) return
+  const handleSaveTemplate = useCallback(async (preview = false) => {
+    if (!editor || isSaving) return
+    if (!templateName.trim()) {
+      setSaveError('Dê um nome ao modelo.')
+      return
+    }
+    setSaveError('')
     setIsSaving(true)
 
     try {
@@ -162,33 +168,25 @@ function TemplateEditorPage() {
       ])
 
       const data = {
-        name: templateName,
+        name: templateName.trim(),
         html,
         json: JSON.stringify(json),
       }
 
-      if (id) {
-        await updateTemplateMutation.mutateAsync({ id, data })
-      } else {
-        const result = await createTemplateMutation.mutateAsync(data)
-        if (result) {
-          navigate({ to: '/templates/editor', search: { id: result.id } })
-        }
+      const result = id
+        ? await updateTemplateMutation.mutateAsync({ id, data })
+        : await createTemplateMutation.mutateAsync(data)
+      if (preview) {
+        await navigate({ to: '/templates/fill', search: { id: result.id } })
+      } else if (!id) {
+        await navigate({ to: '/templates/editor', search: { id: result.id } })
       }
-    } catch (error) {
-      console.error('Failed to save template:', error)
-      alert('Erro ao salvar template')
+    } catch {
+      setSaveError('Não foi possível salvar o modelo. Tente novamente.')
     } finally {
       setIsSaving(false)
     }
-  }, [editor, templateName, id, createTemplateMutation, updateTemplateMutation, navigate])
-
-  const handlePreview = useCallback(() => {
-    if (!editor) return
-    const json = editor.getJSON()
-    console.log('Template JSON:', json)
-    console.log('Fields:', fields)
-  }, [editor, fields])
+  }, [editor, templateName, id, isSaving, createTemplateMutation, updateTemplateMutation, navigate])
 
   if (isLoadingTemplate && id) {
     return (
@@ -201,30 +199,31 @@ function TemplateEditorPage() {
   return (
     <div className="flex flex-col h-screen bg-background">
       {/* Header */}
-      <header className="flex items-center justify-between px-6 py-4 border-b border-border bg-card">
+      <header className="flex items-center justify-between flex-wrap gap-2 px-3 py-3 sm:px-6 border-b border-border bg-card">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate({ to: '/dashboard' })}>
+          <Button variant="ghost" size="icon" aria-label="Voltar aos modelos" onClick={() => navigate({ to: '/dashboard' })}>
             <ArrowLeft size={18} />
           </Button>
           <FileText size={24} />
           <Input
             value={templateName}
             onChange={(e) => setTemplateName(e.target.value)}
-            className="text-lg font-semibold w-[300px] border-none bg-transparent focus:border focus:border-input focus:bg-background"
-            placeholder="Nome do template"
+            className="text-lg font-semibold w-full sm:w-[300px] border-none bg-transparent focus:border focus:border-input focus:bg-background"
+            placeholder="Nome do modelo"
           />
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" onClick={handlePreview}>
+          <Button variant="outline" onClick={() => void handleSaveTemplate(true)} disabled={isSaving}>
             <Eye size={16} />
-            Preview
+            Salvar e testar
           </Button>
-          <Button onClick={handleSaveTemplate} disabled={isSaving}>
+          <Button onClick={() => void handleSaveTemplate()} disabled={isSaving}>
             {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-            {id ? 'Salvar' : 'Criar Template'}
+            Salvar
           </Button>
         </div>
       </header>
+      {saveError && <p role="alert" className="px-6 py-2 text-sm text-destructive">{saveError}</p>}
 
       {/* Main Content */}
       <div className="flex flex-1 overflow-hidden">
@@ -271,8 +270,8 @@ function TemplateEditorPage() {
               <Spacer />
             </Toolbar>
 
-            <div className="flex-1 overflow-auto p-8 bg-muted">
-              <div className="max-w-4xl mx-auto min-h-full p-12 bg-white dark:bg-card shadow rounded">
+            <div className="flex-1 overflow-auto p-3 sm:p-8 bg-muted">
+              <div className="max-w-4xl mx-auto min-h-full p-5 sm:p-12 bg-white dark:bg-card shadow rounded">
                 <EditorContent editor={editor} />
               </div>
             </div>
@@ -280,7 +279,7 @@ function TemplateEditorPage() {
         </div>
 
         {/* Fields Sidebar */}
-        <aside className="w-[300px] border-l border-border bg-card flex flex-col">
+        <aside className="hidden md:flex w-[250px] lg:w-[300px] border-l border-border bg-card flex-col">
           <div className="flex items-center justify-between p-4 border-b border-border">
             <h3 className="text-sm font-semibold m-0">Campos Dinâmicos</h3>
             <span className="inline-flex items-center justify-center min-w-[24px] h-6 px-2 bg-primary text-primary-foreground rounded-full text-xs font-semibold">
@@ -294,7 +293,7 @@ function TemplateEditorPage() {
                 <Plus size={24} />
                 <p className="mt-2">Nenhum campo adicionado</p>
                 <p className="text-sm mt-1">
-                  Use o botão "Campo" na toolbar para adicionar campos dinâmicos ao documento.
+                  Use o botão “Campo” para definir o que será preenchido a cada documento.
                 </p>
               </div>
             ) : (
@@ -322,18 +321,6 @@ function TemplateEditorPage() {
             )}
           </div>
 
-          {fields.length > 0 && id && (
-            <div className="p-4 border-t border-border">
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => navigate({ to: '/templates/fill', search: { id } })}
-              >
-                <Eye size={16} />
-                Testar Formulário
-              </Button>
-            </div>
-          )}
         </aside>
       </div>
     </div>

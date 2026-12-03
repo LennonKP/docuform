@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+/api/api
+/api/migrate
+/api/bin/
+/api/tmp/
+/web/.wrangler/

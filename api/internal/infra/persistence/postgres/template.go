@@ -2,9 +2,10 @@ package postgres
 
 import (
 	"context"
-	"time"
+	"errors"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lennonkp/api-docuform/internal/application/repository"
 	"github.com/lennonkp/api-docuform/internal/entity"
@@ -38,77 +39,40 @@ func (r *TemplateRepository) Create(ctx context.Context, template *entity.Templa
 	return nil
 }
 
-func (r *TemplateRepository) Update(ctx context.Context, id uuid.UUID, template *entity.Template) error {
+func (r *TemplateRepository) Update(ctx context.Context, template *entity.Template) (*entity.Template, error) {
 	query := `
-		UPDATE templates 
-		SET name = $2, html = $3, json = $4, updated_at = $5 
-		WHERE id = $1
+		UPDATE templates
+		SET name = $3, html = $4, json = $5, updated_at = $6
+		WHERE id = $1 AND user_id = $2
+		RETURNING id, user_id, name, html, json, created_at, updated_at
 	`
-	_, err := r.conn.Exec(ctx, query,
-		id,
-		template.Name,
-		template.Html,
-		template.Json,
-		time.Now(),
-	)
-	if err != nil {
-		return err
-	}
-	return nil
+	return readTemplate(r.conn.QueryRow(ctx, query,
+		template.Id, template.UserId, template.Name, template.Html, template.Json, template.UpdatedAt,
+	))
 }
 
-func (r *TemplateRepository) FindById(ctx context.Context, id uuid.UUID) (*entity.Template, error) {
+func (r *TemplateRepository) FindById(ctx context.Context, userId, id uuid.UUID) (*entity.Template, error) {
 	query := `
-		SELECT id, user_id, name, html, json, created_at, updated_at 
-		FROM templates 
-		WHERE id = $1
+		SELECT id, user_id, name, html, json, created_at, updated_at
+		FROM templates
+		WHERE id = $1 AND user_id = $2
 	`
+	return readTemplate(r.conn.QueryRow(ctx, query, id, userId))
+}
+
+func readTemplate(row pgx.Row) (*entity.Template, error) {
 	var template entity.Template
-	err := r.conn.QueryRow(ctx, query, id).Scan(
-		&template.Id,
-		&template.UserId,
-		&template.Name,
-		&template.Html,
-		&template.Json,
-		&template.CreatedAt,
-		&template.UpdatedAt,
+	err := row.Scan(
+		&template.Id, &template.UserId, &template.Name, &template.Html,
+		&template.Json, &template.CreatedAt, &template.UpdatedAt,
 	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, repository.ErrTemplateNotFound
+	}
 	if err != nil {
 		return nil, err
 	}
 	return &template, nil
-}
-
-func (r *TemplateRepository) FindAll(ctx context.Context) ([]entity.Template, error) {
-	query := `
-		SELECT id, user_id, name, html, json, created_at, updated_at 
-		FROM templates 
-		ORDER BY created_at DESC
-	`
-	rows, err := r.conn.Query(ctx, query)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var templates []entity.Template
-	for rows.Next() {
-		var template entity.Template
-		err := rows.Scan(
-			&template.Id,
-			&template.UserId,
-			&template.Name,
-			&template.Html,
-			&template.Json,
-			&template.CreatedAt,
-			&template.UpdatedAt,
-		)
-		if err != nil {
-			return nil, err
-		}
-		templates = append(templates, template)
-	}
-	return templates, nil
 }
 
 func (r *TemplateRepository) FindByUserId(ctx context.Context, userId uuid.UUID) ([]entity.Template, error) {
@@ -141,5 +105,5 @@ func (r *TemplateRepository) FindByUserId(ctx context.Context, userId uuid.UUID)
 		}
 		templates = append(templates, template)
 	}
-	return templates, nil
+	return templates, rows.Err()
 }

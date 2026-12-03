@@ -1,28 +1,30 @@
 import { Sidebar } from './sidebar'
-import { Outlet } from '@tanstack/react-router'
-import { Menu } from 'lucide-react'
+import { Link, Outlet } from '@tanstack/react-router'
+import { FileText, LogOut, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-
-// Assuming we don't have Sheet yet, we'll use a simple mobile drawer logic or just hide sidebar for now
-// For this MVP, let's stick to Desktop Sidebar and render Outlet. We can add Mobile Sheet later if needed.
-// Actually, let's implement a basic mobile header.
+import { useAuth } from '@/context/auth-context'
 
 export function DashboardLayout() {
+    const { logout } = useAuth()
+
     return (
         <div className="min-h-screen bg-background">
             <Sidebar />
-
-            {/* Main Content */}
-            <main className="md:pl-64 min-h-screen transition-all duration-300 ease-in-out">
-                {/* Mobile Header */}
-                <div className="md:hidden flex items-center justify-between p-4 border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
-                    <span className="font-bold">DocuForm</span>
-                    <Button variant="ghost" size="icon">
-                        <Menu size={24} />
-                    </Button>
-                </div>
-
-                <div className="p-6 md:p-8 max-w-7xl mx-auto animate-fade-in">
+            <main className="min-h-screen md:pl-64">
+                <nav aria-label="Modelos" className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 md:hidden">
+                    <Link to="/dashboard" className="flex items-center gap-2 font-bold">
+                        <FileText size={19} aria-hidden="true" /> DocuForm
+                    </Link>
+                    <div className="flex gap-1">
+                        <Button asChild variant="ghost" size="icon">
+                            <Link to="/templates/editor" aria-label="Novo modelo"><Plus aria-hidden="true" /></Link>
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={logout} aria-label="Sair">
+                            <LogOut aria-hidden="true" />
+                        </Button>
+                    </div>
+                </nav>
+                <div className="mx-auto max-w-7xl p-2 md:p-8">
                     <Outlet />
                 </div>
             </main>

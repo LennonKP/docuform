@@ -2,8 +2,12 @@ package controller
 
 import (
 	"encoding/json"
-	"fmt"
+	"errors"
+	"log"
+	"mime"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/lennonkp/api-docuform/internal/application/dto"
 	"github.com/lennonkp/api-docuform/internal/application/provider"
@@ -21,42 +25,39 @@ func NewDocumentController(pdfProvider provider.PDFProvider) *DocumentController
 }
 
 func (c *DocumentController) GeneratePDF(w http.ResponseWriter, r *http.Request) {
-	c.generatePDF(w, r, c.pdfProvider)
-}
-
-func (c *DocumentController) generatePDF(w http.ResponseWriter, r *http.Request, pdfProvider provider.PDFProvider) {
-	var dto dto.GenerateDocumentDto
-	if err := json.NewDecoder(r.Body).Decode(&dto); err != nil {
-		http.Error(w, fmt.Sprintf("invalid request body: %s", err.Error()), http.StatusBadRequest)
+	const maxDocumentSize = 10 << 20
+	r.Body = http.MaxBytesReader(w, r.Body, maxDocumentSize)
+	var input dto.GenerateDocumentDto
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			http.Error(w, "document is too large", http.StatusRequestEntityTooLarge)
+			return
+		}
+		http.Error(w, "invalid document", http.StatusBadRequest)
 		return
 	}
-
-	if dto.HTML == "" {
+	if strings.TrimSpace(input.HTML) == "" {
 		http.Error(w, "html is required", http.StatusBadRequest)
 		return
 	}
 
-	// Wrap HTML with proper document structure
-	fullHTML := infraProvider.HTMLWrapper(dto.Title, dto.HTML)
-
-	// Generate PDF
-	pdfBytes, err := pdfProvider.GeneratePDF(fullHTML)
+	fullHTML := infraProvider.HTMLWrapper(input.Title, input.HTML)
+	pdfBytes, err := c.pdfProvider.GeneratePDF(r.Context(), fullHTML)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("PDF generation failed (%s): %s", pdfProvider.Name(), err.Error()), http.StatusInternalServerError)
+		log.Printf("PDF generation (%s): %v", c.pdfProvider.Name(), err)
+		http.Error(w, "cannot generate PDF", http.StatusBadGateway)
 		return
 	}
 
-	// Set headers for PDF download
 	filename := "documento.pdf"
-	if dto.Title != "" {
-		filename = dto.Title + ".pdf"
+	if strings.TrimSpace(input.Title) != "" {
+		filename = input.Title + ".pdf"
 	}
-
+	disposition := mime.FormatMediaType("attachment", map[string]string{"filename": filename})
 	w.Header().Set("Content-Type", "application/pdf")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
-	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(pdfBytes)))
-	w.Header().Set("X-PDF-Provider", pdfProvider.Name())
-
-	w.WriteHeader(http.StatusOK)
+	w.Header().Set("Content-Disposition", disposition)
+	w.Header().Set("Content-Length", strconv.Itoa(len(pdfBytes)))
+	w.Header().Set("X-PDF-Provider", c.pdfProvider.Name())
 	w.Write(pdfBytes)
 }

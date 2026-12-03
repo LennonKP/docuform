@@ -2,10 +2,12 @@ package provider
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
+	"time"
 
 	appProvider "github.com/lennonkp/api-docuform/internal/application/provider"
 )
@@ -20,7 +22,7 @@ type GotenbergProvider struct {
 func NewGotenbergProvider(baseURL string) *GotenbergProvider {
 	return &GotenbergProvider{
 		baseURL: baseURL,
-		client:  &http.Client{},
+		client:  &http.Client{Timeout: 45 * time.Second},
 	}
 }
 
@@ -30,7 +32,7 @@ func (p *GotenbergProvider) Name() string {
 }
 
 // GeneratePDF converts HTML to PDF using Gotenberg service
-func (p *GotenbergProvider) GeneratePDF(html string) ([]byte, error) {
+func (p *GotenbergProvider) GeneratePDF(ctx context.Context, html string) ([]byte, error) {
 	// Create multipart form
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
@@ -53,7 +55,7 @@ func (p *GotenbergProvider) GeneratePDF(html string) ([]byte, error) {
 
 	// Create request to Gotenberg
 	url := fmt.Sprintf("%s/forms/chromium/convert/html", p.baseURL)
-	req, err := http.NewRequest("POST", url, &buf)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, &buf)
 	if err != nil {
 		return nil, fmt.Errorf("gotenberg: failed to create request: %w", err)
 	}
@@ -67,16 +69,19 @@ func (p *GotenbergProvider) GeneratePDF(html string) ([]byte, error) {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("gotenberg: unexpected status %d: %s", resp.StatusCode, string(body))
+		return nil, fmt.Errorf("gotenberg: unexpected status %d", resp.StatusCode)
 	}
 
 	// Read PDF response
-	pdfBytes, err := io.ReadAll(resp.Body)
+	const maxPDFSize = 32 << 20
+	pdfBytes, err := io.ReadAll(io.LimitReader(resp.Body, maxPDFSize+1))
 	if err != nil {
 		return nil, fmt.Errorf("gotenberg: failed to read response: %w", err)
 	}
 
+	if len(pdfBytes) > maxPDFSize {
+		return nil, fmt.Errorf("gotenberg: PDF exceeds output limit")
+	}
 	return pdfBytes, nil
 }
 

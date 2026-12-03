@@ -1,0 +1,6 @@
+.env
+.env.*
+api
+migrate
+bin/
+tmp/

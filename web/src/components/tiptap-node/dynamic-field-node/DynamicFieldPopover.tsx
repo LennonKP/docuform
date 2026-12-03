@@ -107,11 +107,12 @@ export function DynamicFieldPopover({
                 <Popover.Content
                     className="dynamic-field-popover bg-popover text-popover-foreground relative z-100"
                     sideOffset={5}
+                    collisionPadding={12}
                     align="start"
                 >
                     <div className="dynamic-field-popover__header">
                         <h4>Configurar Campo</h4>
-                        <Popover.Close className="dynamic-field-popover__close">
+                        <Popover.Close className="dynamic-field-popover__close" aria-label="Fechar configurações do campo">
                             <X size={16} />
                         </Popover.Close>
                     </div>
