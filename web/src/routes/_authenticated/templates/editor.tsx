@@ -1,20 +1,23 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState, useCallback, useMemo, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { EditorContent, EditorContext, useEditor } from '@tiptap/react'
-import { generateHTML, type JSONContent } from '@tiptap/core'
-
-// Tiptap Extensions
+import {  generateHTML } from '@tiptap/core'
 import { StarterKit } from '@tiptap/starter-kit'
 import { TextAlign } from '@tiptap/extension-text-align'
 import { Highlight } from '@tiptap/extension-highlight'
 import { Typography } from '@tiptap/extension-typography'
 import { Selection } from '@tiptap/extensions'
-
-// Custom Extensions
-import { DynamicFieldNode } from '@/components/tiptap-node/dynamic-field-node'
-import { HorizontalRule } from '@/components/tiptap-node/horizontal-rule-node/horizontal-rule-node-extension'
 import { TextStyle } from '@tiptap/extension-text-style'
 import FontFamily from '@tiptap/extension-font-family'
+import { ArrowLeft, Eye, FileText, Loader2, Plus, Save } from 'lucide-react'
+import type {JSONContent} from '@tiptap/core';
+
+// Tiptap Extensions
+
+// Custom Extensions
+import type { DynamicField } from '@/lib/template/template.types'
+import { DynamicFieldNode } from '@/components/tiptap-node/dynamic-field-node'
+import { HorizontalRule } from '@/components/tiptap-node/horizontal-rule-node/horizontal-rule-node-extension'
 
 // UI Components
 import { Button } from '@/components/ui/button'
@@ -36,13 +39,12 @@ import { DynamicFieldButton } from '@/components/tiptap-ui/dynamic-field-button'
 import { FontFamilyDropdown } from '@/components/tiptap-ui/font-family-dropdown'
 
 // Icons
-import { Save, FileText, Eye, Plus, ArrowLeft, Loader2 } from 'lucide-react'
 
 // Utils & Hooks
 import { extractFieldsFromContent } from '@/lib/template/template.utils'
-import type { DynamicField } from '@/lib/template/template.types'
 import { FIELD_TYPE_CONFIGS } from '@/lib/template/template.types'
-import { useTemplate, useCreateTemplate, useUpdateTemplate } from '@/hooks/use-templates'
+import { useAccountAccess } from '@/hooks/use-account-access'
+import { useCreateTemplate, useTemplate, useUpdateTemplate } from '@/hooks/use-templates'
 
 // Styles
 import '@/components/tiptap-templates/simple/simple-editor.scss'
@@ -79,11 +81,14 @@ const DEFAULT_CONTENT: JSONContent = {
 
 function TemplateEditorPage() {
   const navigate = useNavigate()
+  const { data: access } = useAccountAccess()
+  const canWrite = access?.permissions.write === true
   const { id } = Route.useSearch()
 
   const [templateName, setTemplateName] = useState('Novo Template')
-  const [fields, setFields] = useState<DynamicField[]>([])
+  const [fields, setFields] = useState<Array<DynamicField>>([])
   const [isSaving, setIsSaving] = useState(false)
+  const [previewHTML, setPreviewHTML] = useState<string | null>(null)
 
   const { data: existingTemplate, isLoading: isLoadingTemplate } = useTemplate(id ?? '')
   const createTemplateMutation = useCreateTemplate()
@@ -114,12 +119,14 @@ function TemplateEditorPage() {
       FontFamily,
     ],
     content: DEFAULT_CONTENT,
-    onUpdate: ({ editor }) => {
-      const json = editor.getJSON()
+    onUpdate: ({ editor: currentEditor }) => {
+      const json = currentEditor.getJSON()
       const extractedFields = extractFieldsFromContent(json)
       setFields(extractedFields)
     },
   })
+
+  useEffect(() => { editor?.setEditable(canWrite) }, [editor, canWrite])
 
   // Load existing template
   useEffect(() => {
@@ -137,7 +144,7 @@ function TemplateEditorPage() {
   }, [existingTemplate, editor])
 
   // Extract fields on initial load
-  useMemo(() => {
+  useEffect(() => {
     if (editor && !id) {
       const json = editor.getJSON()
       const extractedFields = extractFieldsFromContent(json)
@@ -146,7 +153,7 @@ function TemplateEditorPage() {
   }, [editor, id])
 
   const handleSaveTemplate = useCallback(async () => {
-    if (!editor) return
+    if (!editor || !canWrite) return
     setIsSaving(true)
 
     try {
@@ -181,14 +188,21 @@ function TemplateEditorPage() {
     } finally {
       setIsSaving(false)
     }
-  }, [editor, templateName, id, createTemplateMutation, updateTemplateMutation, navigate])
+  }, [editor, canWrite, templateName, id, createTemplateMutation, updateTemplateMutation, navigate])
 
   const handlePreview = useCallback(() => {
     if (!editor) return
     const json = editor.getJSON()
-    console.log('Template JSON:', json)
-    console.log('Fields:', fields)
-  }, [editor, fields])
+    setPreviewHTML(generateHTML(json, [
+      StarterKit,
+      TextAlign.configure({ types: ['heading', 'paragraph'] }),
+      Highlight.configure({ multicolor: true }),
+      Typography,
+      DynamicFieldNode,
+      TextStyle,
+      FontFamily,
+    ]))
+  }, [editor])
 
   if (isLoadingTemplate && id) {
     return (
@@ -208,6 +222,7 @@ function TemplateEditorPage() {
           </Button>
           <FileText size={24} />
           <Input
+            disabled={!canWrite}
             value={templateName}
             onChange={(e) => setTemplateName(e.target.value)}
             className="text-lg font-semibold w-[300px] border-none bg-transparent focus:border focus:border-input focus:bg-background"
@@ -219,7 +234,7 @@ function TemplateEditorPage() {
             <Eye size={16} />
             Preview
           </Button>
-          <Button onClick={handleSaveTemplate} disabled={isSaving}>
+          <Button onClick={handleSaveTemplate} disabled={isSaving || !canWrite}>
             {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
             {id ? 'Salvar' : 'Criar Template'}
           </Button>
@@ -336,6 +351,36 @@ function TemplateEditorPage() {
           )}
         </aside>
       </div>
+
+      {previewHTML !== null && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
+          onClick={() => setPreviewHTML(null)}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="template-preview-title"
+            className="flex h-[min(90vh,900px)] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-background shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="flex items-center justify-between border-b border-border px-5 py-3">
+              <h2 id="template-preview-title" className="m-0 text-lg font-semibold">
+                Pré-visualização: {templateName}
+              </h2>
+              <Button variant="outline" onClick={() => setPreviewHTML(null)}>
+                Fechar
+              </Button>
+            </header>
+            <iframe
+              title="Pré-visualização do template"
+              sandbox=""
+              className="min-h-0 flex-1 border-0 bg-white"
+              srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;max-width:850px;margin:40px auto;padding:0 32px;line-height:1.6;color:#111}h1{text-align:center;margin-bottom:32px}p{margin:16px 0;text-align:justify}img{max-width:100%}</style></head><body>${previewHTML}</body></html>`}
+            />
+          </section>
+        </div>
+      )}
     </div>
   )
 }

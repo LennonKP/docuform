@@ -95,6 +95,11 @@ export function formatFieldValue(
                 return value.toLocaleDateString('pt-BR')
             }
             if (typeof value === 'string') {
+                // HTML date inputs represent a calendar date, not a UTC instant.
+                if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                    const [year, month, day] = value.split('-')
+                    return `${day}/${month}/${year}`
+                }
                 return new Date(value).toLocaleDateString('pt-BR')
             }
             return String(value)

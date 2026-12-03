@@ -41,6 +41,7 @@ export const documentsApi = {
   generatePdfChromedp: async (data: GeneratePdfRequest): Promise<Blob> => {
     const response = await api.post('/documents/generate/chromedp', {
       body: data,
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
     })
 
     if (!response.ok) {
@@ -54,6 +55,7 @@ export const documentsApi = {
   generatePdfGotenberg: async (data: GeneratePdfRequest): Promise<Blob> => {
     const response = await api.post('/documents/generate/gotenberg', {
       body: data,
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
     })
 
     if (!response.ok) {

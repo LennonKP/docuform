@@ -54,6 +54,7 @@ func (p *JWTProvider) GenerateToken(userID uuid.UUID, email, name string) (strin
 		Name:   name,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(p.tokenDuration)),
+			ID:        uuid.NewString(),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 			NotBefore: jwt.NewNumericDate(time.Now()),
 		},
@@ -65,7 +66,7 @@ func (p *JWTProvider) GenerateToken(userID uuid.UUID, email, name string) (strin
 
 func (p *JWTProvider) ValidateToken(tokenString string) (*appProvider.TokenClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &jwtClaims{}, func(token *jwt.Token) (interface{}, error) {
-		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+		if token.Method.Alg() != jwt.SigningMethodHS256.Alg() {
 			return nil, ErrInvalidToken
 		}
 		return p.secretKey, nil

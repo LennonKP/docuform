@@ -10,12 +10,26 @@ import { authApi } from '@/lib/api/auth'
 import { ApiError } from '@/lib/api'
 import { useAuth } from '@/context/auth-context'
 import { FileText } from 'lucide-react'
+import { usePublicConfig } from '@/hooks/use-public-config'
 
 export const Route = createFileRoute('/auth/signup')({
   component: SignupPage,
 })
 
 function SignupPage() {
+  const config = usePublicConfig()
+  if (config.isPending) return <main className="p-8 text-center">Carregando...</main>
+  if (!config.data?.signupEnabled) {
+    return <main className="min-h-screen flex flex-col items-center justify-center gap-6 p-8 text-center">
+      <h1 className="text-2xl font-bold">Novos cadastros temporariamente indisponíveis</h1>
+      <p>Contas existentes podem continuar acessando a plataforma.</p>
+      <Link to="/auth/login"><Button>Entrar</Button></Link>
+    </main>
+  }
+  return <SignupForm />
+}
+
+function SignupForm() {
   const navigate = useNavigate()
   const { setUser } = useAuth()
   const [error, setError] = useState<string | null>(null)

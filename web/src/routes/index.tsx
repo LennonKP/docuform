@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { FileText, Zap, Shield, ArrowRight, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/auth-context'
+import { usePublicConfig } from '@/hooks/use-public-config'
 
 export const Route = createFileRoute('/')(
   { component: LandingPage }
@@ -9,6 +10,7 @@ export const Route = createFileRoute('/')(
 
 function LandingPage() {
   const { isAuthenticated } = useAuth()
+  const signupEnabled = usePublicConfig().data?.signupEnabled === true
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans selection:bg-primary/20">
@@ -30,9 +32,9 @@ function LandingPage() {
               <Link to="/auth/login">
                 <Button variant="ghost" className="font-medium hover:bg-primary/5">Entrar</Button>
               </Link>
-              <Link to="/auth/signup">
+              {signupEnabled && <Link to="/auth/signup">
                 <Button className="shadow-lg shadow-primary/25">Criar Conta</Button>
-              </Link>
+              </Link>}
             </>
           )}
         </div>
@@ -62,7 +64,7 @@ function LandingPage() {
           </h1>
 
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Abandone o copy-paste. Com o DocuForm, você cria templates poderosos com campos dinâmicos e gera documentos perfeitos em segundos.
+            Abandone o copy-paste. Com o DocuForm, você cria templates poderosos com campos dinâmicos e preenche os dados e gera documentos em PDF.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
@@ -82,12 +84,12 @@ function LandingPage() {
               </>
             ) : (
               <>
-                <Link to="/auth/signup">
+                {signupEnabled && <Link to="/auth/signup">
                   <Button size="lg" className="h-14 px-8 text-lg shadow-xl shadow-primary/20 hover:shadow-primary/40 hover:-translate-y-1 transition-all">
-                    Começar Gratuitamente
+                    Criar Conta
                     <ArrowRight size={20} />
                   </Button>
-                </Link>
+                </Link>}
                 <Link to="/auth/login">
                   <Button variant="outline" size="lg" className="h-14 px-8 text-lg bg-background/50 border-white/10 hover:bg-background hover:-translate-y-1 transition-all">
                     Tenho uma conta
@@ -101,11 +103,11 @@ function LandingPage() {
           <div className="pt-12 flex items-center justify-center gap-8 opacity-60 grayscale hover:grayscale-0 transition-all duration-500">
             {/* Mock Logos or Trust indicators */}
             <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <CheckCircle2 size={16} className="text-primary" /> Sem cartão de crédito
+              <CheckCircle2 size={16} className="text-primary" /> Editor de documentos
             </div>
             <div className="h-4 w-px bg-border" />
             <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <CheckCircle2 size={16} className="text-primary" /> Templates ilimitados
+              <CheckCircle2 size={16} className="text-primary" /> Templates reutilizáveis
             </div>
             <div className="h-4 w-px bg-border" />
             <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
@@ -150,9 +152,9 @@ function LandingPage() {
               <div className="inline-flex items-center justify-center w-14 h-14 bg-linear-to-br from-blue-500/10 to-blue-500/5 text-blue-500 rounded-2xl mb-6 group-hover:scale-110 transition-transform duration-300">
                 <Shield size={28} />
               </div>
-              <h3 className="text-xl font-bold mb-3 group-hover:text-blue-500 transition-colors">Segurança Enterprise</h3>
+              <h3 className="text-xl font-bold mb-3 group-hover:text-blue-500 transition-colors">Templates pessoais</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Seus dados são criptografados em repouso e em trânsito. Controle total sobre quem acessa seus templates.
+                Seus templates ficam vinculados à sua conta, com acesso autenticado.
               </p>
             </div>
           </div>

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"html"
+	"net/url"
 	"time"
 
 	"github.com/chromedp/cdproto/page"
@@ -25,8 +27,8 @@ func (p *ChromeDPProvider) Name() string {
 	return "chromedp"
 }
 
-func (p *ChromeDPProvider) GeneratePDF(html string) ([]byte, error) {
-	ctx, cancel := chromedp.NewContext(context.Background())
+func (p *ChromeDPProvider) GeneratePDF(parent context.Context, html string) ([]byte, error) {
+	ctx, cancel := chromedp.NewContext(parent)
 	defer cancel()
 
 	ctx, cancel = context.WithTimeout(ctx, p.timeout)
@@ -34,7 +36,7 @@ func (p *ChromeDPProvider) GeneratePDF(html string) ([]byte, error) {
 
 	var pdfBuf []byte
 
-	dataURL := "data:text/html;charset=utf-8," + html
+	dataURL := "data:text/html;charset=utf-8," + url.PathEscape(html)
 
 	err := chromedp.Run(ctx,
 		chromedp.Navigate(dataURL),
@@ -106,7 +108,7 @@ func HTMLWrapper(title, content string) string {
 <body>
 	%s
 </body>
-</html>`, title, content)
+</html>`, html.EscapeString(title), content)
 }
 
 // BufferToReader converts a byte slice to a bytes.Reader

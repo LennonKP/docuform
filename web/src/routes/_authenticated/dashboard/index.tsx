@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useAuth } from '@/context/auth-context'
+import type { Template } from '@/lib/api/templates'
+import { useAccountAccess } from '@/hooks/use-account-access'
 import { useTemplates } from '@/hooks/use-templates'
 import { Button } from '@/components/ui/button'
 import { FileText, Plus, Clock, Edit } from 'lucide-react'
@@ -10,6 +12,8 @@ export const Route = createFileRoute('/_authenticated/dashboard/')({
 
 function DashboardPage() {
   const { user } = useAuth()
+  const { data: access } = useAccountAccess()
+  const canWrite = access?.permissions.write === true
   const { data: templates, isLoading, error } = useTemplates()
 
   return (
@@ -27,7 +31,7 @@ function DashboardPage() {
               </p>
             </div>
             <Link to="/templates/editor">
-              <Button size="lg">
+              <Button size="lg" disabled={!canWrite}>
                 <Plus size={18} />
                 Novo Template
               </Button>
@@ -50,7 +54,7 @@ function DashboardPage() {
           </div>
         ) : templates && templates.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {templates.map((template: any) => (
+            {templates.map((template: Template) => (
               <div
                 key={template.id}
                 className="bg-card border border-border rounded-xl p-5 hover:shadow-lg transition-shadow"
@@ -73,7 +77,7 @@ function DashboardPage() {
                   <Link to={`/templates/editor`} search={{ id: template.id }} className="flex-1">
                     <Button variant="outline" size="sm" className="w-full">
                       <Edit size={14} />
-                      Editar
+                      {canWrite ? 'Editar' : 'Visualizar'}
                     </Button>
                   </Link>
                   <Link to={`/templates/fill`} search={{ id: template.id }} className="flex-1">
@@ -97,7 +101,7 @@ function DashboardPage() {
               Crie seu primeiro template de documento e comece a gerar documentos personalizados automaticamente.
             </p>
             <Link to="/templates/editor">
-              <Button>
+              <Button disabled={!canWrite}>
                 <Plus size={16} />
                 Criar Primeiro Template
               </Button>

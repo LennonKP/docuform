@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -9,6 +10,8 @@ import (
 	"github.com/lennonkp/api-docuform/internal/application/repository"
 	"github.com/lennonkp/api-docuform/internal/entity"
 )
+
+var ErrTemplateNotFound = errors.New("template not found")
 
 type TemplateService struct {
 	templateRepo repository.TemplateRepository
@@ -35,10 +38,10 @@ func (s *TemplateService) CreateTemplate(ctx context.Context, userId uuid.UUID, 
 	return &template, nil
 }
 
-func (s *TemplateService) UpdateTemplate(ctx context.Context, id uuid.UUID, dto *dto.UpdateTemplateDto) (*entity.Template, error) {
-	template, err := s.templateRepo.FindById(ctx, id)
+func (s *TemplateService) UpdateTemplate(ctx context.Context, userID, id uuid.UUID, dto *dto.UpdateTemplateDto) (*entity.Template, error) {
+	template, err := s.templateRepo.FindById(ctx, userID, id)
 	if err != nil {
-		return nil, err
+		return nil, mapTemplateRepositoryError(err)
 	}
 
 	template.Name = dto.Name
@@ -46,18 +49,25 @@ func (s *TemplateService) UpdateTemplate(ctx context.Context, id uuid.UUID, dto 
 	template.Json = dto.Json
 	template.UpdatedAt = time.Now()
 
-	if err := s.templateRepo.Update(ctx, id, template); err != nil {
-		return nil, err
+	if err := s.templateRepo.Update(ctx, userID, id, template); err != nil {
+		return nil, mapTemplateRepositoryError(err)
 	}
 	return template, nil
 }
 
-func (s *TemplateService) FindById(ctx context.Context, id uuid.UUID) (*entity.Template, error) {
-	template, err := s.templateRepo.FindById(ctx, id)
+func (s *TemplateService) FindById(ctx context.Context, userID, id uuid.UUID) (*entity.Template, error) {
+	template, err := s.templateRepo.FindById(ctx, userID, id)
 	if err != nil {
-		return nil, err
+		return nil, mapTemplateRepositoryError(err)
 	}
 	return template, nil
+}
+
+func mapTemplateRepositoryError(err error) error {
+	if errors.Is(err, repository.ErrNotFound) {
+		return ErrTemplateNotFound
+	}
+	return err
 }
 
 func (s *TemplateService) FindAll(ctx context.Context) ([]entity.Template, error) {
@@ -74,4 +84,8 @@ func (s *TemplateService) FindByUserId(ctx context.Context, userId uuid.UUID) ([
 		return nil, err
 	}
 	return templates, nil
+}
+
+func (s *TemplateService) Delete(ctx context.Context, userID, id uuid.UUID) error {
+	return mapTemplateRepositoryError(s.templateRepo.Delete(ctx, userID, id))
 }

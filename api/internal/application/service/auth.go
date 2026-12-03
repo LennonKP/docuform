@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"github.com/google/uuid"
 
 	"github.com/lennonkp/api-docuform/internal/application/dto"
 	"github.com/lennonkp/api-docuform/internal/application/provider"
@@ -45,7 +46,14 @@ func (s *AuthService) Login(ctx context.Context, dto *dto.SigninDto) (*AuthResul
 		return nil, err
 	}
 
-	token, err := s.tokenProvider.GenerateToken(user.Id, user.Email, user.Name)
+	var token string
+	if session, ok := s.tokenProvider.(interface {
+		GenerateVerifiedToken(uuid.UUID, string, string, string) (string, error)
+	}); ok {
+		token, err = session.GenerateVerifiedToken(user.Id, user.Email, user.Name, user.PasswordHash)
+	} else {
+		token, err = s.tokenProvider.GenerateToken(user.Id, user.Email, user.Name)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -55,4 +63,13 @@ func (s *AuthService) Login(ctx context.Context, dto *dto.SigninDto) (*AuthResul
 
 func (s *AuthService) ValidateToken(tokenString string) (*provider.TokenClaims, error) {
 	return s.tokenProvider.ValidateToken(tokenString)
+}
+
+func (s *AuthService) RevokeToken(ctx context.Context, token string) error {
+	if provider, ok := s.tokenProvider.(interface {
+		RevokeToken(context.Context, string) error
+	}); ok {
+		return provider.RevokeToken(ctx, token)
+	}
+	return nil
 }

@@ -1,3 +1,4 @@
+import { usePublicConfig } from '@/hooks/use-public-config'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useForm } from '@tanstack/react-form'
 import { useState } from 'react'
@@ -16,6 +17,7 @@ export const Route = createFileRoute('/auth/login')({
 })
 
 function LoginPage() {
+  const signupEnabled = usePublicConfig().data?.signupEnabled === true
   const navigate = useNavigate()
   const { setUser } = useAuth()
   const [error, setError] = useState<string | null>(null)
@@ -113,9 +115,7 @@ function LoginPage() {
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password" className="font-medium ml-1">Senha</Label>
-                  <span className="text-xs text-primary hover:underline font-medium cursor-pointer">
-                    Esqueceu a senha?
-                  </span>
+                  <Link to="/auth/access" className="text-xs text-primary hover:underline font-medium">Esqueceu a senha?</Link>
                 </div>
                 <Input
                   id="password"
@@ -141,12 +141,12 @@ function LoginPage() {
         </form>
 
         <div className="text-center mt-8 pt-6 border-t border-border/50">
-          <p className="text-muted-foreground text-sm">
+          {signupEnabled && <p className="text-muted-foreground text-sm">
             Não tem uma conta?{' '}
             <Link to="/auth/signup" className="text-primary font-semibold hover:underline transition-all">
               Criar conta grátis
             </Link>
-          </p>
+          </p>}
         </div>
       </div>
     </div>

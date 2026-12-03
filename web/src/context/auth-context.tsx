@@ -44,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             await authApi.logout()
         } finally {
             setUser(null)
+            window.location.replace('/auth/login')
         }
     }, [])
 

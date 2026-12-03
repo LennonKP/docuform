@@ -4,16 +4,16 @@
  */
 
 import { useForm } from '@tanstack/react-form'
+import { useEffect, useRef } from 'react'
+import { FormFieldComponents } from './form-field-components'
 import type { DynamicField } from '@/lib/template/template.types'
 import { validateFieldValue } from '@/lib/template/template.utils'
-import { FormFieldComponents } from './form-field-components'
 import { Button } from '@/components/ui/button'
-import { useRef, useEffect } from 'react'
 
 interface DynamicFormGeneratorProps {
-    fields: DynamicField[]
+    fields: Array<DynamicField>
     initialValues?: Record<string, unknown>
-    onSubmit: (values: Record<string, unknown>) => void
+    onSubmit: (values: Record<string, unknown>) => void | Promise<void>
     onValuesChange?: (values: Record<string, unknown>) => void
     submitText?: string
     showSubmitButton?: boolean
@@ -21,11 +21,11 @@ interface DynamicFormGeneratorProps {
 }
 
 
-function getDefaultValues(fields: DynamicField[]): Record<string, unknown> {
+function getDefaultValues(fields: Array<DynamicField>): Record<string, unknown> {
     const values: Record<string, unknown> = {}
 
     for (const field of fields) {
-        if (field.defaultValue) {
+        if (field.defaultValue !== undefined) {
             values[field.id] = field.defaultValue
         } else {
             switch (field.fieldType) {
@@ -85,20 +85,9 @@ export function DynamicFormGenerator({
             ...initialValues,
         },
         onSubmit: async ({ value }) => {
-            onSubmit(value)
+            await onSubmit(value)
         },
     })
-
-    if (fields.length === 0) {
-        return (
-            <div className="text-center text-muted-foreground py-8">
-                <p>Nenhum campo dinâmico encontrado no documento.</p>
-                <p className="text-sm mt-2">
-                    Use o editor para adicionar campos dinâmicos ao template.
-                </p>
-            </div>
-        )
-    }
 
     return (
         <>
@@ -121,6 +110,15 @@ export function DynamicFormGenerator({
                 }}
                 className={`space-y-6 ${className}`}
             >
+                {fields.length === 0 && (
+                    <div className="text-center text-muted-foreground py-8">
+                        <p>Nenhum campo dinâmico encontrado no documento.</p>
+                        <p className="text-sm mt-2">
+                            Você ainda pode gerar um PDF deste template sem preencher campos.
+                        </p>
+                    </div>
+                )}
+
                 {fields.map((field) => {
                     const FieldComponent = FormFieldComponents[field.fieldType]
 
@@ -129,6 +127,10 @@ export function DynamicFormGenerator({
                             key={field.id}
                             name={field.id}
                             validators={{
+                                onSubmit: ({ value }) => {
+                                    const result = validateFieldValue(field, value)
+                                    return result.valid ? undefined : result.error
+                                },
                                 onBlur: ({ value }) => {
                                     const result = validateFieldValue(field, value)
                                     return result.valid ? undefined : result.error
@@ -150,7 +152,7 @@ export function DynamicFormGenerator({
                             {([canSubmit, isSubmitting]) => (
                                 <Button
                                     type="submit"
-                                    disabled={!canSubmit || (isSubmitting as boolean)}
+                                    disabled={!canSubmit || (isSubmitting)}
                                     size="lg"
                                 >
                                     {isSubmitting ? 'Processando...' : submitText}
