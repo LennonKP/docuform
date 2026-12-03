@@ -22,27 +22,7 @@ interface DynamicFormGeneratorProps {
 
 
 function getDefaultValues(fields: Array<DynamicField>): Record<string, unknown> {
-    const values: Record<string, unknown> = {}
-
-    for (const field of fields) {
-        if (field.defaultValue !== undefined) {
-            values[field.id] = field.defaultValue
-        } else {
-            switch (field.fieldType) {
-                case 'number':
-                case 'currency':
-                    values[field.id] = ''
-                    break
-                case 'date':
-                    values[field.id] = ''
-                    break
-                default:
-                    values[field.id] = ''
-            }
-        }
-    }
-
-    return values
+    return Object.fromEntries(fields.map((field) => [field.id, field.defaultValue ?? '']))
 }
 
 
@@ -111,14 +91,10 @@ export function DynamicFormGenerator({
                 className={`space-y-6 ${className}`}
             >
                 {fields.length === 0 && (
-                    <div className="text-center text-muted-foreground py-8">
-                        <p>Nenhum campo dinâmico encontrado no documento.</p>
-                        <p className="text-sm mt-2">
-                            Você ainda pode gerar um PDF deste template sem preencher campos.
-                        </p>
-                    </div>
+                    <p className="text-muted-foreground">
+                        Este modelo está pronto para gerar um PDF.
+                    </p>
                 )}
-
                 {fields.map((field) => {
                     const FieldComponent = FormFieldComponents[field.fieldType]
 
@@ -128,10 +104,6 @@ export function DynamicFormGenerator({
                             name={field.id}
                             validators={{
                                 onSubmit: ({ value }) => {
-                                    const result = validateFieldValue(field, value)
-                                    return result.valid ? undefined : result.error
-                                },
-                                onBlur: ({ value }) => {
                                     const result = validateFieldValue(field, value)
                                     return result.valid ? undefined : result.error
                                 },

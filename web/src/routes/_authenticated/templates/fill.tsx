@@ -152,7 +152,7 @@ function TemplateFillPage() {
         </p>
         <Button variant="outline" onClick={() => navigate({ to: '/dashboard' })}>
           <ArrowLeft size={16} />
-          Voltar ao Dashboard
+          Voltar aos modelos
         </Button>
       </div>
     )
@@ -161,13 +161,13 @@ function TemplateFillPage() {
   return (
     <div className="flex flex-col h-screen bg-muted">
       {/* Header */}
-      <header className="flex items-center justify-between px-6 py-4 border-b border-border bg-card">
+      <header className="flex items-center justify-between gap-2 px-3 py-3 sm:px-6 border-b border-border bg-card">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" onClick={() => navigate({ to: '/dashboard' })}>
+          <Button variant="ghost" aria-label="Voltar aos modelos" onClick={() => navigate({ to: '/dashboard' })}>
             <ArrowLeft size={16} />
           </Button>
           <FileText size={24} />
-          <h1 className="text-xl font-semibold m-0">{template.name}</h1>
+          <h1 className="min-w-0 break-words text-base sm:text-xl font-semibold m-0">{template.name}</h1>
         </div>
         <div className="flex gap-3">
           <Button
@@ -175,15 +175,15 @@ function TemplateFillPage() {
             onClick={() => setShowPreview(!showPreview)}
           >
             {showPreview ? <EyeOff size={16} /> : <Eye size={16} />}
-            {showPreview ? 'Ocultar Preview' : 'Mostrar Preview'}
+            {showPreview ? 'Ocultar prévia' : 'Mostrar prévia'}
           </Button>
         </div>
       </header>
 
       {/* Main Content */}
-      <div className="flex flex-1 overflow-hidden flex-col lg:flex-row">
+      <div className="flex flex-1 overflow-y-auto flex-col lg:flex-row">
         {/* Form */}
-        <div className="flex-1 max-w-xl lg:max-w-[600px] overflow-auto p-8 bg-background border-r border-border">
+        <div className="w-full lg:flex-1 lg:max-w-[600px] lg:overflow-auto p-4 sm:p-8 bg-background border-r border-border">
           <div className="mb-6">
             <h2 className="text-xl font-semibold mb-2">Preencha os campos</h2>
             <p className="text-muted-foreground">
@@ -193,9 +193,10 @@ function TemplateFillPage() {
           <div>
             <DynamicFormGenerator
               fields={fields}
+              key={template.id}
               onSubmit={handleSubmit}
               onValuesChange={handleValuesChange}
-              submitText="Gerar Documento"
+              submitText="Baixar PDF"
               showSubmitButton={canGenerate}
             />
             {generationError && (
@@ -208,9 +209,9 @@ function TemplateFillPage() {
 
         {/* Preview */}
         {showPreview && (
-          <div className="flex-1 flex flex-col overflow-hidden min-h-[400px]">
+          <div className="flex flex-1 flex-col lg:overflow-hidden min-h-[400px]">
             <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card">
-              <h3 className="text-sm font-semibold m-0">Preview do Documento</h3>
+              <h3 className="text-sm font-semibold m-0">Prévia do documento</h3>
               <Button
                 variant="ghost"
                 size="sm"
@@ -224,7 +225,7 @@ function TemplateFillPage() {
             </div>
             <div className="flex-1 overflow-auto p-8 flex justify-center">
               <div
-                className="w-full max-w-4xl min-h-full p-12 bg-white dark:bg-card shadow rounded font-serif leading-relaxed [&_h1]:text-center [&_h1]:mb-8 [&_h1]:text-2xl [&_h2]:mt-6 [&_h2]:text-lg [&_p]:my-4 [&_p]:text-justify"
+                className="w-full max-w-4xl min-h-full p-6 sm:p-12 bg-white dark:bg-card shadow rounded font-serif leading-relaxed [&_h1]:text-center [&_h1]:mb-8 [&_h1]:text-2xl [&_h2]:mt-6 [&_h2]:text-lg [&_p]:my-4 [&_p]:text-justify"
                 dangerouslySetInnerHTML={{ __html: generatedHtml }}
               />
             </div>

@@ -88,7 +88,7 @@ function TemplateEditorPage() {
   const [templateName, setTemplateName] = useState('Novo Template')
   const [fields, setFields] = useState<Array<DynamicField>>([])
   const [isSaving, setIsSaving] = useState(false)
-  const [previewHTML, setPreviewHTML] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState('')
 
   const { data: existingTemplate, isLoading: isLoadingTemplate } = useTemplate(id ?? '')
   const createTemplateMutation = useCreateTemplate()
@@ -152,8 +152,13 @@ function TemplateEditorPage() {
     }
   }, [editor, id])
 
-  const handleSaveTemplate = useCallback(async () => {
-    if (!editor || !canWrite) return
+  const handleSaveTemplate = useCallback(async (preview = false) => {
+    if (!editor || isSaving || !canWrite) return
+    if (!templateName.trim()) {
+      setSaveError('Dê um nome ao modelo.')
+      return
+    }
+    setSaveError('')
     setIsSaving(true)
 
     try {
@@ -169,40 +174,25 @@ function TemplateEditorPage() {
       ])
 
       const data = {
-        name: templateName,
+        name: templateName.trim(),
         html,
         json: JSON.stringify(json),
       }
 
-      if (id) {
-        await updateTemplateMutation.mutateAsync({ id, data })
-      } else {
-        const result = await createTemplateMutation.mutateAsync(data)
-        if (result) {
-          navigate({ to: '/templates/editor', search: { id: result.id } })
-        }
+      const result = id
+        ? await updateTemplateMutation.mutateAsync({ id, data })
+        : await createTemplateMutation.mutateAsync(data)
+      if (preview) {
+        await navigate({ to: '/templates/fill', search: { id: result.id } })
+      } else if (!id) {
+        await navigate({ to: '/templates/editor', search: { id: result.id } })
       }
-    } catch (error) {
-      console.error('Failed to save template:', error)
-      alert('Erro ao salvar template')
+    } catch {
+      setSaveError('Não foi possível salvar o modelo. Tente novamente.')
     } finally {
       setIsSaving(false)
     }
-  }, [editor, canWrite, templateName, id, createTemplateMutation, updateTemplateMutation, navigate])
-
-  const handlePreview = useCallback(() => {
-    if (!editor) return
-    const json = editor.getJSON()
-    setPreviewHTML(generateHTML(json, [
-      StarterKit,
-      TextAlign.configure({ types: ['heading', 'paragraph'] }),
-      Highlight.configure({ multicolor: true }),
-      Typography,
-      DynamicFieldNode,
-      TextStyle,
-      FontFamily,
-    ]))
-  }, [editor])
+  }, [editor, canWrite, templateName, id, isSaving, createTemplateMutation, updateTemplateMutation, navigate])
 
   if (isLoadingTemplate && id) {
     return (
@@ -215,9 +205,9 @@ function TemplateEditorPage() {
   return (
     <div className="flex flex-col h-screen bg-background">
       {/* Header */}
-      <header className="flex items-center justify-between px-6 py-4 border-b border-border bg-card">
+      <header className="flex items-center justify-between flex-wrap gap-2 px-3 py-3 sm:px-6 border-b border-border bg-card">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate({ to: '/dashboard' })}>
+          <Button variant="ghost" size="icon" aria-label="Voltar aos modelos" onClick={() => navigate({ to: '/dashboard' })}>
             <ArrowLeft size={18} />
           </Button>
           <FileText size={24} />
@@ -225,21 +215,22 @@ function TemplateEditorPage() {
             disabled={!canWrite}
             value={templateName}
             onChange={(e) => setTemplateName(e.target.value)}
-            className="text-lg font-semibold w-[300px] border-none bg-transparent focus:border focus:border-input focus:bg-background"
-            placeholder="Nome do template"
+            className="text-lg font-semibold w-full sm:w-[300px] border-none bg-transparent focus:border focus:border-input focus:bg-background"
+            placeholder="Nome do modelo"
           />
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" onClick={handlePreview}>
+          <Button variant="outline" onClick={() => void handleSaveTemplate(true)} disabled={isSaving || !canWrite}>
             <Eye size={16} />
-            Preview
+            Salvar e testar
           </Button>
-          <Button onClick={handleSaveTemplate} disabled={isSaving || !canWrite}>
+          <Button onClick={() => void handleSaveTemplate()} disabled={isSaving || !canWrite}>
             {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-            {id ? 'Salvar' : 'Criar Template'}
+            Salvar
           </Button>
         </div>
       </header>
+      {saveError && <p role="alert" className="px-6 py-2 text-sm text-destructive">{saveError}</p>}
 
       {/* Main Content */}
       <div className="flex flex-1 overflow-hidden">
@@ -286,8 +277,8 @@ function TemplateEditorPage() {
               <Spacer />
             </Toolbar>
 
-            <div className="flex-1 overflow-auto p-8 bg-muted">
-              <div className="max-w-4xl mx-auto min-h-full p-12 bg-white dark:bg-card shadow rounded">
+            <div className="flex-1 overflow-auto p-3 sm:p-8 bg-muted">
+              <div className="max-w-4xl mx-auto min-h-full p-5 sm:p-12 bg-white dark:bg-card shadow rounded">
                 <EditorContent editor={editor} />
               </div>
             </div>
@@ -295,7 +286,7 @@ function TemplateEditorPage() {
         </div>
 
         {/* Fields Sidebar */}
-        <aside className="w-[300px] border-l border-border bg-card flex flex-col">
+        <aside className="hidden md:flex w-[250px] lg:w-[300px] border-l border-border bg-card flex-col">
           <div className="flex items-center justify-between p-4 border-b border-border">
             <h3 className="text-sm font-semibold m-0">Campos Dinâmicos</h3>
             <span className="inline-flex items-center justify-center min-w-[24px] h-6 px-2 bg-primary text-primary-foreground rounded-full text-xs font-semibold">
@@ -309,7 +300,7 @@ function TemplateEditorPage() {
                 <Plus size={24} />
                 <p className="mt-2">Nenhum campo adicionado</p>
                 <p className="text-sm mt-1">
-                  Use o botão "Campo" na toolbar para adicionar campos dinâmicos ao documento.
+                  Use o botão “Campo” para definir o que será preenchido a cada documento.
                 </p>
               </div>
             ) : (
@@ -337,50 +328,9 @@ function TemplateEditorPage() {
             )}
           </div>
 
-          {fields.length > 0 && id && (
-            <div className="p-4 border-t border-border">
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => navigate({ to: '/templates/fill', search: { id } })}
-              >
-                <Eye size={16} />
-                Testar Formulário
-              </Button>
-            </div>
-          )}
         </aside>
       </div>
 
-      {previewHTML !== null && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
-          onClick={() => setPreviewHTML(null)}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="template-preview-title"
-            className="flex h-[min(90vh,900px)] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-background shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <header className="flex items-center justify-between border-b border-border px-5 py-3">
-              <h2 id="template-preview-title" className="m-0 text-lg font-semibold">
-                Pré-visualização: {templateName}
-              </h2>
-              <Button variant="outline" onClick={() => setPreviewHTML(null)}>
-                Fechar
-              </Button>
-            </header>
-            <iframe
-              title="Pré-visualização do template"
-              sandbox=""
-              className="min-h-0 flex-1 border-0 bg-white"
-              srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;max-width:850px;margin:40px auto;padding:0 32px;line-height:1.6;color:#111}h1{text-align:center;margin-bottom:32px}p{margin:16px 0;text-align:justify}img{max-width:100%}</style></head><body>${previewHTML}</body></html>`}
-            />
-          </section>
-        </div>
-      )}
     </div>
   )
 }

@@ -29,13 +29,13 @@ export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose
                         className={cn('w-full justify-start gap-3', isActive('/dashboard') && 'bg-primary/10 text-primary hover:bg-primary/15 shadow-none')}
                     >
                         <Home size={20} />
-                        Dashboard
+                        Meus modelos
                     </Button>
                 </Link>
 
                 <div className="pt-4 pb-2">
                     <span className="px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                        Templates
+                        Documentos
                     </span>
                 </div>
 
@@ -45,7 +45,7 @@ export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose
                         className={cn('w-full justify-start gap-3', isActive('/templates/editor') && 'bg-primary/10 text-primary hover:bg-primary/15 shadow-none')}
                     >
                         <Plus size={20} />
-                        Novo Template
+                        Novo modelo
                     </Button>
                 </Link>
 

@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { useAccountAccess } from '@/hooks/use-account-access'
-import { Sidebar } from './sidebar'
 import { Outlet } from '@tanstack/react-router'
 import { Menu } from 'lucide-react'
+import { Sidebar } from './sidebar'
+import { useAccountAccess } from '@/hooks/use-account-access'
 import { Button } from '@/components/ui/button'
 
 export function DashboardLayout() {
