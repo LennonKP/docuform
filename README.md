@@ -29,3 +29,7 @@ Press Ctrl+C to stop the frontend and run `make stop` to stop the API, database,
 - The Compose renderer disables JavaScript and downloads and blocks requests to private IP addresses. Keep the renderer behind the API. For a deployment outside Compose, configure equivalent restrictions and set a dedicated `JWT_SECRET` and `FRONTEND_URL` on the API. Set `VITE_API_URL` if the frontend uses a separate API origin.
 
 Run `make test` and `make build` with Go 1.25.4+ and the frontend dependencies installed.
+
+## Deployment
+
+Production runs on Google Cloud Run in São Paulo: one container serves the React app and the Go API, a private Gotenberg service renders PDFs, and a Cloud Run job applies migrations. Terraform in [`infra/terraform`](infra/terraform) defines the infrastructure. GitHub Actions runs the checks on every pull request and deploys on manual approval; see [CI/CD](docs/operations/ci-cd.md).

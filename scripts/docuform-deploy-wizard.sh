@@ -255,7 +255,7 @@ elif ! grep -Fqx "project_id = \"$GCP_PROJECT_ID\"" "$TF_ROOT/terraform.tfvars";
   warn "The existing Terraform variables file targets another project. Refusing to overwrite it."
   exit 1
 fi
-terraform -chdir="$TF_ROOT" init -input=false
+terraform -chdir="$TF_ROOT" init -input=false ${TF_STATE_BUCKET:+-backend-config=bucket=$TF_STATE_BUCKET -backend-config=prefix=docuform/state}
 terraform -chdir="$TF_ROOT" plan -input=false -out="$TF_PLAN_PATH"
 confirm "Apply the Docuform-only APIs, Artifact Registry, service accounts, Secret Manager metadata, and IAM plan?" || exit 1
 terraform -chdir="$TF_ROOT" apply "$TF_PLAN_PATH"
