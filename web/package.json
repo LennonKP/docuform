@@ -61,6 +61,7 @@
     "@cloudflare/vite-plugin": "^1.30.3",
     "@tanstack/devtools-vite": "^0.3.11",
     "@tanstack/eslint-config": "^0.3.0",
+    "eslint": "^9.37.0",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/react": "^16.2.0",
     "@types/lodash.throttle": "^4.1.9",

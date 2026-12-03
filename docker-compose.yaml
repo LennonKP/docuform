@@ -3,27 +3,33 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: docuform
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USER:-docuform}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-dev-password}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d docuform"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-docuform} -d docuform"]
       interval: 5s
       retries: 10
       timeout: 2s
       start_period: 10s
 
   gotenberg:
-    image: gotenberg/gotenberg:8
+    image: gotenberg/gotenberg:8-chromium
+    environment:
+      CHROMIUM_DENY_PRIVATE_IPS: "true"
+      CHROMIUM_DISABLE_JAVASCRIPT: "true"
+      API_DISABLE_DOWNLOAD_FROM: "true"
+      API_BODY_LIMIT: 12MB
+      WEBHOOK_DISABLE: "true"
     restart: unless-stopped
 
   migrate:
     build: ./api
     command: ["/app/migrate"]
     environment:
-      - DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@db:5432/docuform?sslmode=disable
+      - DATABASE_URL=postgres://${DB_USER:-docuform}:${DB_PASSWORD:-local-dev-password}@db:5432/docuform?sslmode=disable
     depends_on:
       db:
         condition: service_healthy
@@ -32,13 +38,20 @@ services:
   api:
     build: ./api
     environment:
-      - GO_ENV=production
+      - GO_ENV=development
+      - SIGNUP_ENABLED=${SIGNUP_ENABLED:-true}
       - PORT=3333
-      - DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@db:5432/docuform?sslmode=disable
+      - DATABASE_URL=postgres://${DB_USER:-docuform}:${DB_PASSWORD:-local-dev-password}@db:5432/docuform?sslmode=disable
       - GOTENBERG_URL=http://gotenberg:3000
-      - JWT_SECRET=${JWT_SECRET}
+      - JWT_SECRET=${JWT_SECRET:-docuform-local-development-secret-change-before-any-shared-environment}
+      - FRONTEND_URL=http://localhost:3000
     ports:
-      - "3333:3333"
+      - "${DOCUFORM_BIND:-127.0.0.1}:3333:3333"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3333/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
     depends_on:
       migrate:
         condition: service_completed_successfully

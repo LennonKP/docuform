@@ -1,17 +1,17 @@
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { FileText, Home, Menu, Plus, X, LogOut, User } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
 import { Button } from '@/components/ui/button'
+import { usePublicConfig } from '@/hooks/use-public-config'
 
 export default function Header() {
+  const signupEnabled = usePublicConfig().data?.signupEnabled === true
   const [isOpen, setIsOpen] = useState(false)
   const { user, isAuthenticated, logout } = useAuth()
-  const navigate = useNavigate()
 
   const handleLogout = () => {
     logout()
-    navigate({ to: '/auth/login' })
     setIsOpen(false)
   }
 
@@ -48,9 +48,9 @@ export default function Header() {
               <Link to="/auth/login">
                 <Button variant="ghost" size="sm">Entrar</Button>
               </Link>
-              <Link to="/auth/signup">
+              {signupEnabled && <Link to="/auth/signup">
                 <Button size="sm">Criar Conta</Button>
-              </Link>
+              </Link>}
             </>
           )}
         </div>

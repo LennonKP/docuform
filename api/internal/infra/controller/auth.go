@@ -15,6 +15,7 @@ type AuthController struct {
 	authService   *service.AuthService
 	secureCookie  bool
 	tokenDuration time.Duration
+	signupEnabled bool
 }
 
 type AuthResponse struct {
@@ -34,12 +35,19 @@ func NewAuthController(authService *service.AuthService, tokenDuration time.Dura
 		authService:   authService,
 		secureCookie:  os.Getenv("GO_ENV") == "production",
 		tokenDuration: tokenDuration,
+		signupEnabled: os.Getenv("SIGNUP_ENABLED") == "true",
 	}
 }
 
 func (c *AuthController) Signup(w http.ResponseWriter, r *http.Request) {
+	if !c.signupEnabled {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		json.NewEncoder(w).Encode(map[string]string{"code": "signup_closed", "message": "Novos cadastros temporariamente indisponíveis."})
+		return
+	}
 	var signupDto dto.SignupDto
-	if err := json.NewDecoder(r.Body).Decode(&signupDto); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&signupDto); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -50,7 +58,11 @@ func (c *AuthController) Signup(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusConflict)
 			return
 		}
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		if errors.Is(err, service.ErrInvalidSignup) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		http.Error(w, "could not create account", http.StatusInternalServerError)
 		return
 	}
 
@@ -67,9 +79,15 @@ func (c *AuthController) Signup(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (c *AuthController) PublicConfig(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	json.NewEncoder(w).Encode(map[string]bool{"signupEnabled": c.signupEnabled})
+}
+
 func (c *AuthController) Signin(w http.ResponseWriter, r *http.Request) {
 	var signinDto dto.SigninDto
-	if err := json.NewDecoder(r.Body).Decode(&signinDto); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&signinDto); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -80,7 +98,7 @@ func (c *AuthController) Signin(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "invalid credentials", http.StatusUnauthorized)
 			return
 		}
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, "authentication unavailable or account not verified", http.StatusServiceUnavailable)
 		return
 	}
 
@@ -123,14 +141,17 @@ func (c *AuthController) Me(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *AuthController) Logout(w http.ResponseWriter, r *http.Request) {
+	if token, err := GetTokenFromCookie(r); err == nil {
+		if err = c.authService.RevokeToken(r.Context(), token); err != nil {
+			http.Error(w, "session revocation unavailable", 503)
+			return
+		}
+	}
 	c.ClearAuthCookie(w)
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (c *AuthController) getSameSite() http.SameSite {
-	if c.secureCookie {
-		return http.SameSiteNoneMode
-	}
 	return http.SameSiteLaxMode
 }
 
