@@ -91,9 +91,11 @@ jobs:
 
       # 4. Smoke test: app no ar e banco acessível
       - name: Smoke test
+        env:
+          CLOUD_RUN_ORIGIN: ${{ vars.CLOUD_RUN_ORIGIN || vars.APP_URL }}
         run: |
           for i in $(seq 1 10); do
-            curl -fsS "${{ vars.APP_URL }}/readyz" && exit 0
+            curl -fsS "${CLOUD_RUN_ORIGIN%/}/readyz" && exit 0
             sleep 6
           done
           exit 1

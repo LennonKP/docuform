@@ -28,6 +28,7 @@ func TestContent(t *testing.T) {
 }
 func TestOrigin(t *testing.T) {
 	t.Setenv("GO_ENV", "production")
+	t.Setenv("APP_URL", "https://frontend.example")
 	for _, tc := range []struct {
 		origin, path, method, kind string
 		code                       int
@@ -42,6 +43,14 @@ func TestOrigin(t *testing.T) {
 		if w.Code != tc.code {
 			t.Fatalf("%+v: %d", tc, w.Code)
 		}
+	}
+	r := httptest.NewRequest("POST", "https://backend.example/api/templates", nil)
+	r.Header.Set("Origin", "https://frontend.example")
+	r.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	SameOrigin(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })).ServeHTTP(w, r)
+	if w.Code != 204 {
+		t.Fatalf("configured frontend origin: got %d, want 204", w.Code)
 	}
 }
 func TestPasswordPolicy(t *testing.T) {

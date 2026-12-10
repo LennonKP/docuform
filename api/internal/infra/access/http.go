@@ -141,6 +141,9 @@ func SameOrigin(next http.Handler) http.Handler {
 		if origin != "" {
 			parsed, err := url.Parse(origin)
 			allowed := err == nil && (parsed.Scheme == "https" || parsed.Scheme == "http") && strings.EqualFold(parsed.Host, r.Host)
+			if !allowed && err == nil && parsed.Scheme == "https" {
+				allowed = origin == strings.TrimRight(os.Getenv("APP_URL"), "/")
+			}
 			if !allowed && os.Getenv("GO_ENV") != "production" {
 				for _, configured := range strings.Split(os.Getenv("FRONTEND_URL"), ",") {
 					if strings.TrimSpace(configured) == origin {
